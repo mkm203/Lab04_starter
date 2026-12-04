@@ -1,0 +1,85 @@
+[
+  {
+    "at": "2026-10-05T09:02:14Z",
+    "body": {
+      "action": "listOrders",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "status": "PAID"
+    }
+  },
+  {
+    "at": "2026-10-05T09:03:40Z",
+    "body": {
+      "action": "getOrder",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806"
+    }
+  },
+  {
+    "at": "2026-10-05T09:04:05Z",
+    "body": {
+      "action": "acceptOrder",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806"
+    }
+  },
+  {
+    "at": "2026-10-05T09:06:30Z",
+    "body": {
+      "action": "addNote",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806",
+      "text": "Plus de feuilles de ndolè ce matin : le camion de Bafoussam arrive vers 11 h. Je propose eru et water-fufu au même prix, sinon la cliente attend la livraison."
+    }
+  },
+  {
+    "at": "2026-10-05T09:07:02Z",
+    "body": {
+      "action": "addNote",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806",
+      "text": "Plus de ndolè avant 11 h. Je propose eru et water-fufu au même prix."
+    }
+  },
+  {
+    "at": "2026-10-05T09:09:45Z",
+    "body": {
+      "action": "getOrder",
+      "vendor_id": "7c737e75-653f-5210-b357-ab642d777bf6",
+      "order_id": "92907a75-96a5-5f0a-9a87-584017c3f93d"
+    }
+  },
+  {
+    "at": "2026-10-05T09:11:58Z",
+    "body": {
+      "action": "markReady",
+      "vendor_id": "56083e36-597c-57f3-a306-be1551638285",
+      "order_id": "5a21a138-63f7-53c4-bdad-49047e8cc742"
+    }
+  },
+  {
+    "at": "2026-10-05T09:12:20Z",
+    "body": {
+      "action": "dispatchOrder",
+      "vendor_id": "56083e36-597c-57f3-a306-be1551638285",
+      "order_id": "5a21a138-63f7-53c4-bdad-49047e8cc742"
+    }
+  },
+  {
+    "at": "2026-10-05T09:14:03Z",
+    "body": {
+      "action": "rejectOrder",
+      "vendor_id": "56083e36-597c-57f3-a306-be1551638285",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806"
+    }
+  },
+  {
+    "at": "2026-10-05T09:15:37Z",
+    "body": {
+      "action": "deleteNote",
+      "vendor_id": "56083e36-597c-57f3-a306-be1551638285",
+      "order_id": "a81e1a66-05c9-5a46-902c-5bfc40cc2806",
+      "note_id": "d8b0b1be-e6c9-5fbf-b992-02ea2691b612"
+    }
+  }
+]

@@ -1,0 +1,179 @@
+# The contract of the vendor facade (MSA 302, Lab 4) -- the REST interface Boris agreed with
+# the developers of the new tablet app. Fictional platform (MboaChop).
+#
+# The tests read this file:
+#  * app.openapi() must list exactly the operations under `resources`, each with exactly the
+#    documented status codes (success + errors), and the query parameters under `query`;
+#  * a method that is not listed for a path must answer 405 with an Allow header that lists
+#    the methods that are listed, in the order GET, POST, PUT, PATCH, DELETE;
+#  * every response body must validate against the schema named for its status code
+#    (`body` for the success code, Error for 404/405/409, ValidationErrors for 422).
+# The schemas are JSON Schema (2020-12) written in YAML; `$ref`s point inside this file.
+
+title: MboaChop vendor orders API
+version: 1.0.0
+
+resources:
+  - {method: GET, path: "/vendors/{vendor_id}", legacy: getVendor,
+     success: 200, body: Vendor, errors: [404, 422]}
+  - {method: GET, path: "/vendors/{vendor_id}/orders", legacy: listOrders,
+     success: 200, body: OrdersPage, errors: [404, 422], query: orders}
+  - {method: GET, path: "/vendors/{vendor_id}/orders/{order_id}", legacy: getOrder,
+     success: 200, body: VendorOrder, errors: [404, 422]}
+  - {method: POST, path: "/vendors/{vendor_id}/orders/{order_id}/accept", legacy: acceptOrder,
+     success: 200, body: VendorOrder, errors: [404, 409, 422]}
+  - {method: POST, path: "/vendors/{vendor_id}/orders/{order_id}/dispatch", legacy: dispatchOrder,
+     success: 200, body: VendorOrder, errors: [404, 409, 422]}
+  - {method: POST, path: "/vendors/{vendor_id}/orders/{order_id}/reject", legacy: rejectOrder,
+     success: 200, body: VendorOrder, request: RejectIn, errors: [404, 409, 422]}
+  - {method: GET, path: "/vendors/{vendor_id}/orders/{order_id}/notes", legacy: listNotes,
+     success: 200, body: NotesPage, errors: [404, 422], query: notes}
+  - {method: POST, path: "/vendors/{vendor_id}/orders/{order_id}/notes", legacy: addNote,
+     success: 201, body: Note, request: NoteIn, errors: [404, 422], location: true}
+  - {method: GET, path: "/vendors/{vendor_id}/orders/{order_id}/notes/{note_id}", legacy: null,
+     success: 200, body: Note, errors: [404, 422]}
+  - {method: DELETE, path: "/vendors/{vendor_id}/orders/{order_id}/notes/{note_id}", legacy: deleteNote,
+     success: 204, body: null, errors: [404, 422]}
+  # kept for the old tablets until they have all moved; same function, same order book
+  - {method: POST, path: "/api/doOrderAction", legacy: "(every action)",
+     success: 200, body: LegacyAnswer, errors: [], deprecated: true}
+
+query:
+  orders:
+    status: {required: false, enum: [created, paid, progress, dispatched, delivered, cancelled]}
+    limit: {required: false, type: integer, minimum: 1, maximum: 100, default: 10}
+    offset: {required: false, type: integer, minimum: 0, default: 0}
+  notes:
+    limit: {required: false, type: integer, minimum: 1, maximum: 100, default: 10}
+    offset: {required: false, type: integer, minimum: 0, default: 0}
+
+errors:
+  404: Error
+  405: Error
+  409: Error
+  422: ValidationErrors
+
+schemas:
+  Uuid: {type: string, format: uuid}
+  Timestamp: {type: string, format: date-time}      # UTC, ending in Z (course rule)
+  Text: {type: string, minLength: 1, maxLength: 140}
+  Status: {enum: [created, paid, progress, dispatched, delivered, cancelled]}
+
+  Link:
+    type: object
+    required: [href]
+    properties:
+      href: {type: string, pattern: "^/[^/]"}       # an absolute path: no scheme, no host
+      method: {const: POST}                          # present only when the link is not a GET
+    additionalProperties: false
+  Links:
+    type: object
+    propertyNames: {enum: [self, orders, vendor, order, notes, accept, dispatch, reject, prev, next]}
+    additionalProperties: {$ref: "#/schemas/Link"}
+
+  Vendor:
+    type: object
+    required: [id, name, market, _links]
+    properties:
+      id: {$ref: "#/schemas/Uuid"}
+      name: {type: string, minLength: 1}
+      market: {type: string, minLength: 1}
+      _links: {$ref: "#/schemas/Links"}
+    additionalProperties: false
+
+  OrderLine:
+    type: object
+    required: [product_id, name, quantity, price_fcfa]
+    properties:
+      product_id: {$ref: "#/schemas/Uuid"}
+      name: {type: string, minLength: 1}
+      quantity: {type: integer, minimum: 1, maximum: 100}
+      price_fcfa: {type: integer, minimum: 0}        # unit price, integer FCFA
+      note: {$ref: "#/schemas/Text"}                  # optional: omitted when the customer wrote none
+    additionalProperties: false
+
+  VendorOrder:
+    type: object
+    required: [id, created, status, items, total_fcfa, _links]
+    properties:
+      id: {$ref: "#/schemas/Uuid"}
+      created: {$ref: "#/schemas/Timestamp"}
+      status: {$ref: "#/schemas/Status"}
+      items: {type: array, minItems: 1, maxItems: 50, items: {$ref: "#/schemas/OrderLine"}}
+      total_fcfa: {type: integer, minimum: 0}         # sum of price_fcfa x quantity of these lines
+      reject_reason: {$ref: "#/schemas/Text"}         # optional: only on orders a vendor rejected
+      _links: {$ref: "#/schemas/Links"}
+    additionalProperties: false
+
+  OrdersPage:
+    type: object
+    required: [orders, total, _links]
+    properties:
+      orders: {type: array, maxItems: 100, items: {$ref: "#/schemas/VendorOrder"}}
+      total: {type: integer, minimum: 0}              # matching orders, all pages together
+      _links: {$ref: "#/schemas/Links"}
+    additionalProperties: false
+
+  Note:
+    type: object
+    required: [id, created, text, _links]
+    properties:
+      id: {$ref: "#/schemas/Uuid"}
+      created: {$ref: "#/schemas/Timestamp"}
+      text: {$ref: "#/schemas/Text"}
+      _links: {$ref: "#/schemas/Links"}
+    additionalProperties: false
+
+  NotesPage:
+    type: object
+    required: [notes, total, _links]
+    properties:
+      notes: {type: array, maxItems: 100, items: {$ref: "#/schemas/Note"}}
+      total: {type: integer, minimum: 0}
+      _links: {$ref: "#/schemas/Links"}
+    additionalProperties: false
+
+  # request bodies (unknown fields are ignored, so no additionalProperties: false)
+  NoteIn:
+    type: object
+    required: [text]
+    properties:
+      text: {$ref: "#/schemas/Text"}
+  RejectIn:
+    type: object
+    required: [reason]
+    properties:
+      reason: {$ref: "#/schemas/Text"}
+
+  # error bodies: always {"detail": ...}
+  Error:
+    type: object
+    required: [detail]
+    properties:
+      detail: {type: string, minLength: 1}
+    additionalProperties: false
+  ValidationErrors:
+    type: object
+    required: [detail]
+    properties:
+      detail:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [loc, msg, type]
+          properties:
+            loc: {type: array, minItems: 1, items: {type: [string, integer]}}
+            msg: {type: string, minLength: 1}
+            type: {type: string, minLength: 1}
+          additionalProperties: false
+    additionalProperties: false
+
+  # the legacy endpoint: always 200, {"ok": true, ...} or {"ok": false, "error": "..."}
+  LegacyAnswer:
+    type: object
+    required: [ok]
+    properties:
+      ok: {type: boolean}
+      error: {enum: [bad request, unknown action, missing parameter, not found, invalid state,
+                     invalid text, internal error]}
